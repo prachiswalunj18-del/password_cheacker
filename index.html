@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PassGuard – Smart Password Strength Checker</title>
+<meta name="claude:search" content="PassGuard is a password strength checker with a dark cybersecurity dashboard look. Type a password to see a live strength meter, checklist, crack-time estimate and personalised improvement tips. It also has a secure password generator and a security report. Everything runs locally in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#050a14;--navy:#0a1a33;--green:#00ff88;--blue:#00b3ff;--text:#e6f1ff;--mute:#8aa0bf;--red:#ff3b4e;--orange:#ff9b2f;--glass:rgba(255,255,255,.05);--line:rgba(0,220,255,.18);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--text);background:radial-gradient(900px 500px at 10% -10%,#0d2a55 0,transparent 60%),radial-gradient(800px 500px at 100% 0,#04332f 0,transparent 55%),var(--bg);background-attachment:fixed}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.logo{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,var(--green),var(--blue));color:#001;box-shadow:0 0 22px rgba(0,255,136,.45)}
+h1{margin:0;font-size:1.6rem;letter-spacing:.5px}h1 span{color:var(--green)}
+header p{margin:2px 0 0;color:var(--mute);font-size:.9rem}
+.badge{margin-left:auto;font-size:.75rem;padding:6px 10px;border:1px solid var(--green);color:var(--green);border-radius:20px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.35);transition:border-color .3s,transform .3s}
+.card:hover{border-color:rgba(0,255,136,.4)}
+h2{margin:0 0 12px;font-size:.95rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--blue)}
+.field{display:flex;gap:8px}
+input[type=password],input[type=text].pwin{flex:1;min-width:0;padding:14px;font-size:1.1rem;font-family:Consolas,"Courier New",monospace;color:var(--text);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;outline:none;transition:.25s}
+.pwin:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,255,136,.15)}
+button{font:inherit;cursor:pointer;color:var(--text);background:rgba(0,179,255,.12);border:1px solid var(--blue);border-radius:10px;padding:10px 14px;transition:.2s}
+button:hover{background:rgba(0,179,255,.3);transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,179,255,.3)}
+button:active{transform:translateY(0)}
+button.go{background:linear-gradient(135deg,var(--green),#00d4a0);color:#012;border:0;font-weight:700}
+button.go:hover{box-shadow:0 4px 18px rgba(0,255,136,.45);background:linear-gradient(135deg,var(--green),#00d4a0)}
+button.red{border-color:var(--red);background:rgba(255,59,78,.1)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.row label{color:var(--mute);font-size:.85rem}
+input[type=range]{accent-color:var(--green);flex:1;min-width:100px}
+.meter{height:14px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:16px}
+#bar{height:100%;width:0;border-radius:8px;transition:width .4s,background .4s,box-shadow .4s}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-weight:700}
+#lvl{font-size:1.3rem;transition:color .3s}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.stat{text-align:center;padding:8px 2px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.stat b{display:block;font-size:1.15rem;color:var(--green)}.stat small{color:var(--mute);font-size:.7rem}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+li{padding:8px 10px;border-radius:8px;font-size:.9rem;display:flex;gap:9px;background:rgba(0,0,0,.25);border-left:3px solid #4a5a75;animation:in .3s}
+li i{font-style:normal;font-weight:700}
+li.ok{border-color:var(--green)}li.ok i{color:var(--green)}
+li.bad{border-color:var(--red)}li.bad i{color:var(--red)}
+li.warn{border-color:var(--orange)}li.warn i{color:var(--orange)}
+li.n{color:var(--mute)}
+@keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:7px}.checks li{margin:0}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{padding:12px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);font-size:.88rem;min-width:0}
+.box h3{margin:0 0 6px;font-size:.75rem;letter-spacing:1px;text-transform:uppercase;color:var(--mute)}
+.box big{display:block;font-size:1.2rem;font-weight:700}
+.mono{font-family:Consolas,"Courier New",monospace;word-break:break-all;color:var(--green)}
+.small{color:var(--mute);font-size:.78rem;margin-top:8px;line-height:1.45}
+.crack{font-size:1.5rem;font-weight:700;color:var(--blue)}
+.rep div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:.88rem}
+.rep div span:first-child{color:var(--mute);flex:none}.rep div span:last-child{text-align:right}
+.status{margin-top:12px;padding:12px;border-radius:10px;font-weight:600;border:1px solid;font-size:.9rem}
+.chips button{padding:6px 10px;font-size:.78rem}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--green);color:#012;padding:10px 18px;border-radius:24px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.badge{display:none}.checks,.ba{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">🛡</div>
+  <div><h1>Pass<span>Guard</span></h1><p>Smart Password Strength Checker &amp; Improvement Assistant</p></div>
+  <div class="badge">🔒 100% local · nothing is stored or sent</div>
+</header>
+
+<div class="grid">
+<div class="col">
+  <!-- Password input + meter -->
+  <section class="card">
+    <h2>Password Analyzer</h2>
+    <div class="field">
+      <input id="pw" class="pwin" type="password" placeholder="Type or paste a password…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password">
+      <button id="toggle" title="Show / hide password">👁</button>
+    </div>
+    <div class="row">
+      <button id="copy">📋 Copy</button>
+      <button id="reset" class="red">↺ Reset</button>
+      <button id="gen" class="go">⚡ Generate Strong Password</button>
+    </div>
+    <div class="row">
+      <label for="len">Generator length: <b id="lenv">16</b></label>
+      <input id="len" type="range" min="16" max="32" value="16">
+    </div>
+    <div class="mhead"><span id="lvl">Waiting for input</span><span id="pct">0%</span></div>
+    <div class="meter"><div id="bar"></div></div>
+    <div class="stats">
+      <div class="stat"><b id="sLen">0</b><small>Length</small></div>
+      <div class="stat"><b id="sUp">0</b><small>Uppercase</small></div>
+      <div class="stat"><b id="sLo">0</b><small>Lowercase</small></div>
+      <div class="stat"><b id="sDi">0</b><small>Numbers</small></div>
+      <div class="stat"><b id="sSp">0</b><small>Symbols</small></div>
+    </div>
+    <div class="small">Try a sample (these are only demo passwords):</div>
+    <div class="row chips" id="samples" style="margin-top:6px"></div>
+  </section>
+
+  <!-- Checklist -->
+  <section class="card">
+    <h2>Security Checklist</h2>
+    <ul id="checks" class="checks"></ul>
+  </section>
+
+  <!-- Crack time -->
+  <section class="card">
+    <h2>Estimated Cracking Time</h2>
+    <div class="crack" id="crack">—</div>
+    <div class="small">⚠ Disclaimer: this is only a rough approximation. It assumes an offline attack making about 10 billion guesses per second. Real attackers, hardware and websites differ a lot, and no password is completely unhackable.</div>
+  </section>
+</div>
+
+<div class="col">
+  <!-- Suggestions -->
+  <section class="card">
+    <h2>Password Improvement Suggestions</h2>
+    <ul id="tips"></ul>
+  </section>
+
+  <!-- Before / After -->
+  <section class="card">
+    <h2>Before &amp; After Comparison</h2>
+    <div class="ba">
+      <div class="box"><h3>Before · your password</h3><big id="bLvl">—</big><div id="bScore" class="small" style="margin-top:2px"></div>
+        <div style="margin-top:8px"><b>Missing:</b> <span id="bMiss">—</span></div></div>
+      <div class="box"><h3>After · random example</h3><big id="aLvl">—</big>
+        <div class="mono" id="aEx" style="margin-top:6px">—</div>
+        <div class="row"><button id="exCopy" style="padding:5px 10px;font-size:.78rem">Copy</button><button id="exNew" style="padding:5px 10px;font-size:.78rem">New example</button></div></div>
+    </div>
+    <div class="small">The example is created from random characters by your browser. It is never based on, or compared with, your real password.</div>
+  </section>
+
+  <!-- Report -->
+  <section class="card">
+    <h2>Final Security Report</h2>
+    <div class="rep" id="rep"></div>
+    <div class="status" id="status"></div>
+  </section>
+</div>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============ PassGuard · all logic runs locally in your browser ============
+   The password is only read from the input box. It is never saved, logged,
+   sent anywhere, or copied into the page text. */
+
+const $ = id => document.getElementById(id);
+
+// Strength levels (name + colour)
+const LEVELS = [
+  {n:"Very Weak",   c:"#ff3b4e"},
+  {n:"Weak",        c:"#ff9b2f"},
+  {n:"Medium",      c:"#ffd93d"},
+  {n:"Strong",      c:"#9dff5c"},
+  {n:"Very Strong", c:"#00ff88"}
+];
+
+// A small list of very common passwords / words
+const COMMON = ["123456","1234567","12345678","123456789","1234567890","111111","000000","123123","password","passw0rd","pass","admin","administrator","qwerty","qwertyuiop","abc123","letmein","welcome","iloveyou","monkey","dragon","master","sunshine","princess","football","baseball","login","hello","freedom","whatever","shadow","superman","batman","trustno1","starwars","michael","jennifer","secret","default","guest","root","test","india","cricket","computer"];
+const ROWS = ["qwertyuiop","asdfghjkl","zxcvbnm"];            // keyboard rows
+const LEET = {"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s","!":"i"}; // p@ssw0rd -> password
+
+// ---------- secure random helpers (crypto.getRandomValues) ----------
+function secureInt(max){                       // unbiased random number 0..max-1
+  const limit = Math.floor(4294967296 / max) * max, a = new Uint32Array(1);
+  do { crypto.getRandomValues(a); } while (a[0] >= limit);
+  return a[0] % max;
+}
+function generate(len){
+  const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ","abcdefghijkmnopqrstuvwxyz","23456789","!@#$%&*?+-_=^"];
+  const all = sets.join(""), out = sets.map(s => s[secureInt(s.length)]); // one of each type first
+  while (out.length < len) out.push(all[secureInt(all.length)]);
+  for (let i = out.length - 1; i > 0; i--){ const j = secureInt(i + 1); [out[i], out[j]] = [out[j], out[i]]; } // shuffle
+  return out.join("");
+}
+
+// ---------- pattern detectors ----------
+function seqChars(p){                          // characters inside runs like 1234 / abcd / 9876 (4+ long)
+  p = p.toLowerCase(); let n = 0, i = 0;
+  while (i < p.length - 1){
+    const d = p.charCodeAt(i+1) - p.charCodeAt(i);
+    if (Math.abs(d) === 1 && /[a-z0-9]/.test(p[i])){
+      let j = i + 1;
+      while (j < p.length && p.charCodeAt(j) - p.charCodeAt(j-1) === d && /[a-z0-9]/.test(p[j])) j++;
+      if (j - i >= 4) n += j - i;
+      i = j - 1;
+    } else i++;
+  }
+  return n;
+}
+function hasKeyboard(p){                       // qwer, asdf, zxcv … (forwards or backwards)
+  p = p.toLowerCase();
+  return ROWS.some(r => [r, [...r].reverse().join("")].some(row => { for (let k = 0; k + 4 <= row.length; k++) if (p.includes(row.substr(k,4))) return true; return false; }));
+}
+function repeatInfo(p){                        // runs of 3+ identical chars, or very few unique chars
+  const runs = (p.match(/(.)\1{2,}/g) || []).reduce((s, r) => s + r.length - 1, 0);
+  const lowVariety = p.length >= 8 && new Set(p).size / p.length < 0.5;
+  return {runs, bad: runs > 0 || lowVariety};
+}
+
+// ---------- main analysis ----------
+function analyze(p){
+  const len = p.length;
+  const up = (p.match(/[A-Z]/g) || []).length, lo = (p.match(/[a-z]/g) || []).length, di = (p.match(/[0-9]/g) || []).length;
+  const sp = len - up - lo - di;
+  const types = [up, lo, di, sp].filter(x => x > 0).length;
+  const pool = (up?26:0) + (lo?26:0) + (di?10:0) + (sp?33:0);
+  const per = Math.log2(pool || 2);
+
+  const lower = p.toLowerCase(), norm = lower.replace(/[013457@$!]/g, c => LEET[c]);
+  const isCommon = COMMON.includes(lower) || COMMON.includes(norm) || COMMON.includes(lower.replace(/[^a-z]+$/, "")) || /^(.)\1*$/.test(p);
+  const hasWord = !isCommon && COMMON.some(w => w.length >= 4 && (lower.includes(w) || norm.includes(w)));
+  const seq = seqChars(p), kb = hasKeyboard(p), rep = repeatInfo(p);
+  const year = /(19|20)\d{2}/.test(p);
+
+  // Strength is NOT just length: start from "entropy" (length × variety),
+  // then subtract points for predictable patterns attackers try first.
+  let bits = len * per;
+  bits -= rep.runs * per;
+  bits -= seq * per * 0.8;
+  if (kb) bits -= 4 * per;
+  if (hasWord) bits -= 5 * per;
+  if (year) bits -= 2 * per;
+  if (isCommon) bits = Math.min(bits, 8);
+  if (len < 8) bits = Math.min(bits, 38);
+  bits = Math.max(0, bits);
+  let score = len ? Math.min(100, Math.round(bits)) : 0;
+  if (len < 12) score = Math.min(score, 79);       // "Very Strong" needs 12+ characters
+  const level = score < 20 ? 0 : score < 40 ? 1 : score < 60 ? 2 : score < 80 ? 3 : 4;
+
+  // sev: "bad" = essential requirement, "warn" = recommended
+  const checks = [
+    {ok: len >= 8,  sev:"bad",  label:"At least 8 characters", tip:"Make your password at least 8 characters long."},
+    {ok: len >= 12, sev:"warn", label:"12–16+ characters recommended", tip:"Increase your password length to at least 12 characters (16 or more is even better)."},
+    {ok: up > 0, sev:"bad",  label:"Uppercase letter (A–Z)", tip:"Add at least one uppercase letter."},
+    {ok: lo > 0, sev:"bad",  label:"Lowercase letter (a–z)", tip:"Add at least one lowercase letter."},
+    {ok: di > 0, sev:"bad",  label:"Number (0–9)", tip:"Include numbers to improve password complexity."},
+    {ok: sp > 0, sev:"bad",  label:"Special character (@ # $ % !)", tip:"Add special characters such as @, # or !."},
+    {ok: types >= 3, sev:"warn", label:"Mix of 3+ character types", tip:"Mix at least three kinds of characters (upper, lower, numbers, symbols)."},
+    {ok: !rep.bad, sev:"warn", label:"No repeated characters", tip:"Avoid repeating the same character multiple times, like aaa or 111."},
+    {ok: seq === 0, sev:"warn", label:"No sequences (12345, abcde)", tip:"Avoid predictable sequences like 12345 or abcde."},
+    {ok: !kb, sev:"warn", label:"No keyboard patterns (qwerty)", tip:"Avoid keyboard patterns like qwerty or asdf."},
+    {ok: !isCommon && !hasWord, sev:"bad", label:"Not a common password",
+     tip: isCommon ? "This is a very common password. Attackers try these first, so choose something completely different."
+                   : "It contains a common word. Adding digits or symbols to a common word does not help much."}
+  ];
+  return {len, up, lo, di, sp, types, bits, score, level, checks, year};
+}
+
+// ---------- crack-time estimate ----------
+function crackTime(bits){
+  const secs = Math.pow(2, bits) / 2 / 1e10;     // average case at 10 billion guesses / second
+  if (secs < 1) return "Instantly (less than a second)";
+  const u = [[60,"second"],[3600,"minute"],[86400,"hour"],[31536000,"day"]];
+  let prev = 1;
+  for (const [lim, name] of u){ if (secs < lim){ const v = Math.round(secs / prev); return v + " " + name + (v === 1 ? "" : "s"); } prev = lim; }
+  const y = secs / 31536000;
+  if (y >= 1e12) return "Trillions of years +";
+  if (y >= 1e9) return Math.round(y / 1e9) + " billion years";
+  if (y >= 1e6) return Math.round(y / 1e6) + " million years";
+  return Math.round(y).toLocaleString("en-US") + " years";
+}
+
+// ---------- UI ----------
+let example = "";
+function newExample(){ example = generate(16); }
+function toast(t){ const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 1600); }
+function li(cls, icon, text){ return `<li class="${cls}"><i>${icon}</i><span>${text}</span></li>`; }
+
+function render(){
+  const p = $("pw").value, empty = !p, r = analyze(p), L = empty ? {n:"Waiting for input", c:"#8aa0bf"} : LEVELS[r.level];
+  const bar = $("bar");
+  bar.style.width = (empty ? 0 : Math.max(r.score, 4)) + "%"; bar.style.background = L.c; bar.style.boxShadow = "0 0 14px " + L.c;
+  $("lvl").textContent = L.n; $("lvl").style.color = L.c; $("pct").textContent = r.score + "%";
+  $("sLen").textContent = r.len; $("sUp").textContent = r.up; $("sLo").textContent = r.lo; $("sDi").textContent = r.di; $("sSp").textContent = r.sp;
+  $("crack").textContent = empty ? "—" : crackTime(r.bits);
+
+  // checklist
+  $("checks").innerHTML = r.checks.map(c => li(empty ? "n" : c.ok ? "ok" : c.sev, empty ? "•" : c.ok ? "✓" : "✗", c.label)).join("");
+
+  // suggestions
+  const missing = r.checks.filter(c => !c.ok);
+  if (empty){
+    $("tips").innerHTML = li("n","💡","Start typing a password and personalised tips will appear here.") +
+      li("n","💡","Tip: a long passphrase of random words, plus a few numbers and symbols, is easy to remember and hard to guess.") +
+      li("n","💡","Use a different password for every account, and turn on two-factor authentication.");
+  } else {
+    let h = missing.map(c => li(c.sev, "⚠", c.tip)).join("");
+    if (r.year) h += li("warn","⚠","Avoid using your name or birth year. Other people can often find them out easily.");
+    if (!h) h = li("ok","✓","Great job! No weaknesses found. Remember to use a unique password for each account.");
+    $("tips").innerHTML = h;
+  }
+
+  // before / after
+  const ex = analyze(example);
+  $("bLvl").textContent = empty ? "—" : L.n; $("bLvl").style.color = L.c;
+  $("bScore").textContent = empty ? "" : "Score: " + r.score + " / 100";
+  $("bMiss").textContent = empty ? "—" : missing.length ? missing.map(c => c.label.replace(" recommended","")).join(", ") : "Nothing";
+  $("aLvl").textContent = empty ? "—" : LEVELS[ex.level].n + " · " + ex.score + "%"; $("aLvl").style.color = empty ? "" : LEVELS[ex.level].c;
+  $("aEx").textContent = empty ? "—" : example;
+
+  // report
+  const comp = [r.up && r.up + " uppercase", r.lo && r.lo + " lowercase", r.di && r.di + " numbers", r.sp && r.sp + " symbols"].filter(Boolean).join(", ") || "—";
+  const weak = missing.map(c => c.label.replace(" recommended","")); if (r.year) weak.push("Possible birth year");
+  const status = [
+    "High risk. Change this password right away.",
+    "Risky. It could be guessed or cracked quickly. Improve it before using it.",
+    "Acceptable for low-risk accounts, but it should be improved.",
+    "Good. It should resist most common guessing attacks.",
+    "Excellent. It is very resistant to guessing attacks."
+  ][r.level];
+  $("rep").innerHTML = empty ? '<div><span>Status</span><span>Enter a password to generate a report.</span></div>' :
+    `<div><span>Overall strength</span><span style="color:${L.c}">${L.n} (${r.score}%)</span></div>
+     <div><span>Length</span><span>${r.len} characters</span></div>
+     <div><span>Character mix</span><span>${comp}</span></div>
+     <div><span>Weaknesses</span><span>${weak.length ? weak.join("; ") : "None detected"}</span></div>
+     <div><span>Recommendations</span><span>${missing.length ? missing.slice(0,3).map(c => c.tip).join(" ") : "Keep it unique and enable two-factor authentication."}</span></div>`;
+  const st = $("status");
+  st.style.color = empty ? "#8aa0bf" : L.c; st.style.borderColor = empty ? "#4a5a75" : L.c;
+  st.textContent = empty ? "Final status: waiting for a password." : "Final status: " + status + " No password is completely unhackable, so combine strong passwords with two-factor authentication.";
+}
+
+// ---------- copy helper (works even where the Clipboard API is blocked) ----------
+function copyText(t){
+  if (!t) return toast("Nothing to copy");
+  const done = () => toast("Copied to clipboard");
+  const fallback = () => { const a = document.createElement("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch(e){ toast("Copy failed"); } a.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+}
+function setPw(v, show){ $("pw").value = v; if (show) setType(true); render(); }
+function setType(show){ $("pw").type = show ? "text" : "password"; $("pw").classList.toggle("pwin", true); $("toggle").textContent = show ? "🙈" : "👁"; }
+
+// ---------- events ----------
+$("pw").addEventListener("input", render);
+$("toggle").onclick = () => setType($("pw").type === "password");
+$("copy").onclick = () => copyText($("pw").value);
+$("reset").onclick = () => { $("pw").value = ""; setType(false); newExample(); render(); $("pw").focus(); };
+$("gen").onclick = () => { setPw(generate(+$("len").value), true); toast("Strong password generated"); };
+$("len").oninput = () => $("lenv").textContent = $("len").value;
+$("exCopy").onclick = () => copyText(example);
+$("exNew").onclick = () => { newExample(); render(); };
+
+// demo samples covering all five levels
+[["Very Weak","123456"],["Weak","blue5ky"],["Medium","Blue5ky!"],["Strong","Maple#River"],["Very Strong","k7#Qm2vX!r9Lp4Zt"]].forEach(([n,v]) => {
+  const b = document.createElement("button"); b.textContent = n; b.onclick = () => setPw(v, true); $("samples").appendChild(b);
+});
+
+newExample(); render();
+</script>
+</body>
+</html>
